@@ -1,0 +1,2 @@
+device: cuda:0
+config_name: VPP_xhand_train

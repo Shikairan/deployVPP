@@ -1,0 +1,92 @@
+"""deployv3 单元测试。"""
+
+from __future__ import annotations
+
+import json
+import tempfile
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+CONF_ROOT = Path(__file__).resolve().parents[1] / "conf"
+
+
+@pytest.fixture
+def deploy_config():
+    from deployv3.conf.loader import clear_config_cache, load_config
+
+    clear_config_cache()
+    return load_config(CONF_ROOT)
+
+
+def test_load_config(deploy_config):
+    assert deploy_config.conf_root == CONF_ROOT.resolve()
+    assert deploy_config.bounds_path.is_file()
+    assert deploy_config.xarm["robot_ip"]
+    assert deploy_config.checkpoint_path.suffix == ".pt"
+
+
+def test_bounds_from_json(deploy_config):
+    from deployv3.utils.bounds import load_bounds
+
+    bounds = load_bounds(deploy_config.bounds_path)
+    assert bounds.state_min.shape == (19,)
+    assert bounds.action_min.shape == (18,)
+    s = np.zeros(19)
+    n = bounds.normalize_state(s)
+    assert n.shape == (19,)
+    assert np.all(n >= -1) and np.all(n <= 1)
+
+
+def test_bounds_change_affects_output(deploy_config, tmp_path):
+    from deployv3.utils.bounds import load_bounds
+
+    data = json.loads(deploy_config.bounds_path.read_text(encoding="utf-8"))
+    data["state_01"] = [0.0] * 19
+    data["state_99"] = [1.0] * 19
+    alt = tmp_path / "alt_bounds.json"
+    alt.write_text(json.dumps(data), encoding="utf-8")
+    b1 = load_bounds(deploy_config.bounds_path)
+    b2 = load_bounds(alt)
+    state = np.ones(19) * 0.5
+    assert not np.allclose(b1.normalize_state(state), b2.normalize_state(state))
+
+
+def test_decode_action_v2_anchor(deploy_config):
+    from deployv3.utils.action_decoder import VppActionDecoder
+    from deployv3.utils.state_codec import build_state_19
+
+    decoder = VppActionDecoder(config=deploy_config)
+    anchor = build_state_19(
+        [0.2, 0.3, 0.25, 0.0, 0.0, 0.0],
+        [0.1] * 12,
+    )
+    cmd = decoder.decode_step(np.zeros(18), anchor)
+    assert cmd.shape == (19,)
+    pose6 = decoder.to_arm_pose6(cmd)
+    assert len(pose6) == 6
+    assert len(decoder.to_hand_q12(cmd)) == 12
+
+
+def test_xarm_client_uses_conf_not_hardcoded(deploy_config):
+    from deployv3.xarm.client import XArmClient
+
+    client = XArmClient(config=deploy_config)
+    assert client.robot_ip == deploy_config.xarm["robot_ip"]
+    assert str(client._sdk_root) == str(deploy_config.xarm_sdk_root)
+
+
+def test_no_hardcoded_home_in_modules():
+    root = Path(__file__).resolve().parents[1]
+    skip = {root / "conf", root / "tests"}
+    offenders = []
+    for py in root.rglob("*.py"):
+        if any(str(py).startswith(str(s)) for s in skip):
+            continue
+        if py.name == "probe.py":
+            continue
+        text = py.read_text(encoding="utf-8")
+        if "/home/data/" in text:
+            offenders.append(str(py.relative_to(root)))
+    assert offenders == [], f"硬编码路径: {offenders}"

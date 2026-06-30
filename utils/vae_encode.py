@@ -1,0 +1,35 @@
+"""VAE encode（路径来自 conf）。"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Tuple
+
+import torch
+
+if TYPE_CHECKING:
+    from deployv3.conf.loader import DeployV3Config
+
+_vae_cache: dict = {}
+
+
+def load_vae(config: "DeployV3Config", device: str = "cuda:0"):
+    key = (config.vae_path, device)
+    if key in _vae_cache:
+        return _vae_cache[key]
+    config.ensure_sys_paths()
+    from traindata2json.vae.encode import EncodeConfig, load_vae as _load  # noqa: WPS433
+
+    enc_cfg = EncodeConfig(vae_path=config.vae_path, device=device.split(":")[0])
+    vae, dev = _load(enc_cfg)
+    _vae_cache[key] = (vae, dev)
+    return vae, dev
+
+
+def encode_to_latent(tensor: torch.Tensor, config: "DeployV3Config", device: str = "cuda:0") -> torch.Tensor:
+    config.ensure_sys_paths()
+    from traindata2json.vae.encode import encode_tensor  # noqa: WPS433
+
+    vae, vae_device = load_vae(config, device=device)
+    flat = tensor.reshape(-1, *tensor.shape[2:]).to(vae_device)
+    lat = encode_tensor(flat, vae, use_sample=False)
+    return lat.reshape(tensor.shape[0], tensor.shape[1], *lat.shape[1:])
