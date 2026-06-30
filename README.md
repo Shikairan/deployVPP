@@ -1,13 +1,18 @@
-# deployv3 模块化真机 deploy
+# deployv3 — Video Prediction Policy (VPP) 真机部署
+
+> 上游项目：[roboterax/video-prediction-policy](https://github.com/roboterax/video-prediction-policy)  
+> **完整文档**：[doc/README.md](doc/README.md)（按目录分篇，含真机抓取快速开始）
 
 ## 结构
 
 ```
 deployv3/
+├── doc/           # VPP 真机 deploy 完整文档（GitHub 可搜 video-prediction-policy deployv3）
 ├── conf/          # 配置（paths.yaml、vppmodel.yaml、xhand.yaml 等）
 ├── models/        # checkpoint、VAE、CLIP 权重
 ├── EncodeAndDecode/  # 硬件编解码 + pred_norm→hardware_action（见该目录 README）
-├── vppforward/    # VPP 闭环编排：采集→推理→decode→execute（见该目录 README）
+├── vppforward/    # VPP 闭环编排：采集→推理→decode→execute（见 doc/vppforward.md）
+├── action/        # step 逐步真机闭环（见 doc/action.md）
 ├── xarm/          # XArmClient
 ├── xhand/         # XHandClient
 ├── realsense/     # RealSenseDualCamera
@@ -16,6 +21,15 @@ deployv3/
 ```
 
 **xarm-hand-3.26**（xArm SDK、readandact）不打包进 deployv3，在 `conf/paths.yaml` 中配置本机安装路径。XHand 授权文件 `auth_info.json` / `key.dat` 放在 `conf/`（与 `xhand.yaml` 同级）。策略网络代码已内置于 `vppmodel/policy_models/`。
+
+## 文档
+
+| 文档 | 内容 |
+|------|------|
+| [doc/README.md](doc/README.md) | 总览、与上游 VPP 关系、真机快速开始（含流程图） |
+| [doc/vppforward.md](doc/vppforward.md) | chunk 闭环（推荐） |
+| [doc/action.md](doc/action.md) | step 闭环 |
+| [doc/tests.md](doc/tests.md) | 单元测试与真机集成验收 |
 
 ## 配置加载
 
