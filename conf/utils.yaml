@@ -3,4 +3,4 @@ image_mode: latent
 d405_flip_180: false
 d405_pad_top_bottom: 280
 output_size: 256
-min_z_mm: 200.0
+min_z_mm: 100.0

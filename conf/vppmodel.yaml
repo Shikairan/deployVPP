@@ -1,7 +1,7 @@
 device: cuda:0
-checkpoint: ../checkpoints/0008284_0.057337.pt
-vae_path: ../model_huggingface/svdxhand3
-clip_path: ../model_huggingface/clip-32
+checkpoint: /home/alpha/Downloads/deploy/checkpoints/0025232_0.059194.pt
+vae_path: /home/alpha/Downloads/deploy/model_huggingface/svdxhand3
+clip_path: /home/alpha/Downloads/deploy/model_huggingface/clip-32
 act_seq_len: 8
 obs_seq_len: 1
 use_lr_scheduler: false

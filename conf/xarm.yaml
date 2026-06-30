@@ -7,6 +7,6 @@ servo_mode: 1
 position_mode: 0
 min_arm_z_m: 0.1
 # position 模式专用（set_position 非阻塞）
-position_radius: 20
-position_speed: 50
+position_radius: 10
+position_speed: 100
 position_mvacc: 2000
