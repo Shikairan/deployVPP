@@ -73,18 +73,13 @@ def clip_delta_cmd19(
     prev_cmd19: np.ndarray,
     next_cmd19: np.ndarray,
     *,
-    max_xyz_delta_m: float = 0.005,
-    max_hand_delta_rad: float = 0.15,
+    min_z_m: float | None = 0.1,
 ) -> np.ndarray:
-    prev = np.asarray(prev_cmd19, dtype=np.float64).reshape(19)
+    """安全裁剪：仅限制末端 z 不低于 min_z_m（米），不限制位移步长与关节角度。"""
+    _ = prev_cmd19
     nxt = np.asarray(next_cmd19, dtype=np.float64).reshape(19).copy()
-    delta = nxt[:3] - prev[:3]
-    norm = np.linalg.norm(delta)
-    if norm > max_xyz_delta_m and norm > 0:
-        nxt[:3] = prev[:3] + delta * (max_xyz_delta_m / norm)
-    hand_d = nxt[7:19] - prev[7:19]
-    hand_d = np.clip(hand_d, -max_hand_delta_rad, max_hand_delta_rad)
-    nxt[7:19] = prev[7:19] + hand_d
+    if min_z_m is not None and min_z_m > 0 and nxt[2] < min_z_m:
+        nxt[2] = min_z_m
     return nxt
 
 

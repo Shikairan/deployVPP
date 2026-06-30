@@ -26,8 +26,7 @@ class VppActionDecoder:
             config = load_config()
         self._cfg = config
         uc = config.utils
-        self.max_xyz_delta_m = float(uc.get("max_xyz_delta_mm", 5.0)) / 1000.0
-        self.max_hand_delta_rad = float(uc.get("max_hand_delta_rad", 0.15))
+        self.min_z_m = float(uc.get("min_z_mm", 100.0)) / 1000.0
         self._bounds = load_bounds(config.bounds_path)
 
     def decode_step(self, action_norm_18: np.ndarray, anchor_state_19: np.ndarray) -> np.ndarray:
@@ -46,6 +45,5 @@ class VppActionDecoder:
         return clip_delta_cmd19(
             prev_cmd19,
             next_cmd19,
-            max_xyz_delta_m=self.max_xyz_delta_m,
-            max_hand_delta_rad=self.max_hand_delta_rad,
+            min_z_m=self.min_z_m,
         )

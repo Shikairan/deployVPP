@@ -69,12 +69,84 @@ def test_decode_action_v2_anchor(deploy_config):
     assert len(decoder.to_hand_q12(cmd)) == 12
 
 
+def test_clip_delta_only_min_z(deploy_config):
+    from deployv3.utils.action_decoder import VppActionDecoder
+
+    decoder = VppActionDecoder(config=deploy_config)
+    prev = np.zeros(19)
+    prev[2] = 0.2
+    nxt = prev.copy()
+    nxt[0] += 0.05
+    nxt[2] = 0.05
+    nxt[7] += 0.5
+    out = decoder.clip_delta(prev, nxt)
+    assert out[0] == pytest.approx(0.05)
+    assert out[2] == pytest.approx(0.1)
+    assert out[7] == pytest.approx(0.5)
+
+
 def test_xarm_client_uses_conf_not_hardcoded(deploy_config):
     from deployv3.xarm.client import XArmClient
 
     client = XArmClient(config=deploy_config)
     assert client.robot_ip == deploy_config.xarm["robot_ip"]
     assert str(client._sdk_root) == str(deploy_config.xarm_sdk_root)
+    assert client.control_mode in ("servo", "position")
+
+
+def test_xarm_execute_pose6_servo_mode(deploy_config, monkeypatch):
+    from deployv3.xarm.client import XArmClient
+
+    calls = {"servo": 0, "position": 0}
+
+    class FakeArm:
+        def set_servo_cartesian(self, pose):
+            calls["servo"] += 1
+            self._pose = pose
+            return 0
+
+        def set_position(self, **kwargs):
+            calls["position"] += 1
+            return 0
+
+    client = XArmClient(config=deploy_config)
+    client.control_mode = "servo"
+    client._connected = True
+    client._arm = FakeArm()
+    pose6 = [0.1, 0.2, 0.15, 0.0, 0.0, 0.0]
+    assert client.execute_pose6(pose6) is True
+    assert calls["servo"] == 1
+    assert calls["position"] == 0
+
+
+def test_xarm_execute_pose6_position_mode(deploy_config, monkeypatch):
+    from deployv3.xarm.client import XArmClient
+
+    calls = {}
+
+    class FakeArm:
+        def set_servo_cartesian(self, pose):
+            calls["servo"] = pose
+            return 0
+
+        def set_position(self, **kwargs):
+            calls["position"] = kwargs
+            return 0
+
+    client = XArmClient(config=deploy_config)
+    client.control_mode = "position"
+    client.position_radius = 20.0
+    client._connected = True
+    client._arm = FakeArm()
+    pose6 = [0.1, 0.2, 0.15, 0.1, -0.2, 0.05]
+    assert client.execute_pose6(pose6) is True
+    assert "servo" not in calls
+    kw = calls["position"]
+    assert kw["wait"] is False
+    assert kw["radius"] == 20.0
+    assert kw["is_radian"] is False
+    assert kw["x"] == 100.0
+    assert abs(kw["roll"] - 5.7296) < 0.01  # ~0.1 rad in deg
 
 
 def test_no_hardcoded_home_in_modules():
