@@ -6,6 +6,8 @@
 deployv3/
 ├── conf/          # 配置（paths.yaml、vppmodel.yaml、xhand.yaml 等）
 ├── models/        # checkpoint、VAE、CLIP 权重
+├── EncodeAndDecode/  # 硬件编解码 + pred_norm→hardware_action（见该目录 README）
+├── vppforward/    # VPP 闭环编排：采集→推理→decode→execute（见该目录 README）
 ├── xarm/          # XArmClient
 ├── xhand/         # XHandClient
 ├── realsense/     # RealSenseDualCamera
@@ -39,11 +41,30 @@ client = XArmClient(config=cfg)
 | `normalization_bounds.json` | state/action 归一化上下界（`utils.yaml` → `bounds_file`） |
 | `xarm.yaml` / `xhand.yaml` / `realsense.yaml` / `utils.yaml` | 各模块参数（`xhand.yaml` 含 RS485/授权与客户端 side/角度单位） |
 
-## action_v2 语义
+## action_v2 与 EncodeAndDecode
 
-- chunk 内 arm xyz/旋转：相对**锚点 state_19**（重规划时刻冻结）
-- hand 12 维：每帧**绝对**关节角
-- 解码：`VppActionDecoder.decode_step(action_norm, anchor_state_19)`
+- 模型输出 `pred_norm (8,18)`：bounds 归一化 action_v2（arm 相对 anchor，hand 绝对）
+- **重规划周期**：`begin_replan_cycle` 冻结 `anchor_pose6`，与 `state_norm` 同源；执行 8 步期间 anchor 不变
+- 解码输出 `hardware_action (8,18)`：`[:,:6]` 绝对 pose6，`[:,6:]` 绝对 hand_q12
+- 入口：`from deployv3.EncodeAndDecode import VppEncodeDecode`
+
+底层原语仍在 `utils`：`VppInputBuilder`、`VppActionDecoder.decode_step`（编排见 `EncodeAndDecode/`）
+
+## vppforward 闭环
+
+```python
+from deployv3.vppforward import VppForward
+
+fwd = VppForward()
+fwd.connect()
+try:
+    result = fwd.forward_replan_and_execute("pick the cup")
+    # result.chunk.arm_pose6, result.chunk.hand_q12
+finally:
+    fwd.disconnect()
+```
+
+一次 `forward_replan`：`begin_replan_cycle` → `forward_chunk` → `decode_chunk`（anchor 来自 ctx，禁止推理后再 read_state）。
 
 ## xArm 控制模式
 
@@ -68,11 +89,13 @@ python -m deployv3.vppmodel.probe
 python -m deployv3.xarm.probe      # 需真机
 python -m deployv3.xhand.probe     # 需真机
 python -m deployv3.realsense.probe  # 需相机 serial
+python -m deployv3.EncodeAndDecode.probe --decode-chunk
+python -m deployv3.vppforward.probe --mock --lang-text "pick"
 ```
 
 ## 测试
 
 ```bash
 cd /home/data/vpp/deploy
-PYTHONPATH=. python -m pytest deployv3/tests/ -q
+PYTHONPATH=. python -m pytest deployv3/tests/ deployv3/EncodeAndDecode/tests/ deployv3/vppforward/tests/ -q
 ```
