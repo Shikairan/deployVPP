@@ -41,8 +41,30 @@ PYTHONPATH=. python -m deployv3.vppforward.probe --forward-execute --lang-text "
 
 ## 测试
 
+在 **`vppforward/tests/`** 目录下可直接 `python3` 执行（无需 pytest）：
+
 ```bash
-PYTHONPATH=. python -m pytest deployv3/vppforward/tests/ -q
+cd deployv3/vppforward/tests
+
+# mock 编排单测（无硬件/GPU）
+python3 test_runner.py
+
+# 真机完整推理（相机 + xArm + XHand + VPP）
+python3 test_integration_hw.py
+python3 test_integration_hw.py --lang-text "pick the cup"
+
+# 推理后下发 1 帧（谨慎）
+python3 test_integration_hw.py --execute
+```
+
+亦可用 pytest：
+
+```bash
+cd <含 deployv3 包的父目录>
+export PYTHONPATH=.
+python3 -m pytest deployv3/vppforward/tests/test_runner.py -q
+export RUN_VPPFORWARD_HW=1
+python3 -m pytest deployv3/vppforward/tests/test_integration_hw.py -v -s
 ```
 
 ## 约束

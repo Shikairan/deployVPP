@@ -1,7 +1,20 @@
-"""VppForward 编排与 anchor 传递。"""
+#!/usr/bin/env python3
+"""VppForward 编排单测（mock，无硬件/GPU）。
+
+在 tests/ 目录下直接运行::
+
+    cd deployv3/vppforward/tests
+    python3 test_runner.py
+
+亦可用 pytest::
+
+    pytest test_runner.py -q
+"""
 
 from __future__ import annotations
 
+import logging
+import sys
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -9,13 +22,18 @@ import numpy as np
 import pytest
 import torch
 
+import _bootstrap  # noqa: F401
+
+from deployv3.conf.loader import clear_config_cache, load_config
+from deployv3.vppforward.runner import VppForward
+from deployv3.vppforward.types import ForwardConfig
+
 CONF_ROOT = Path(__file__).resolve().parents[2] / "conf"
+logger = logging.getLogger(__name__)
 
 
 @pytest.fixture
 def deploy_config():
-    from deployv3.conf.loader import clear_config_cache, load_config
-
     clear_config_cache()
     return load_config(CONF_ROOT)
 
@@ -42,10 +60,7 @@ def _make_replan_context(lang_text: str = "test"):
     return ReplanContext(snapshot=snap, anchor_pose6=anchor_pose6, vpp_input=vpp_input)
 
 
-def test_forward_replan_call_order_and_anchor(deploy_config):
-    from deployv3.vppforward.runner import VppForward
-    from deployv3.vppforward.types import ForwardConfig
-
+def run_forward_replan_call_order_and_anchor(deploy_config) -> None:
     ctx = _make_replan_context("pick")
     pred = np.zeros((1, 8, 18), dtype=np.float64)
 
@@ -83,10 +98,7 @@ def test_forward_replan_call_order_and_anchor(deploy_config):
     assert result.replan is ctx
 
 
-def test_forward_replan_and_execute(deploy_config):
-    from deployv3.vppforward.runner import VppForward
-    from deployv3.vppforward.types import ForwardConfig
-
+def run_forward_replan_and_execute(deploy_config) -> None:
     ctx = _make_replan_context()
     chunk = MagicMock()
 
@@ -113,11 +125,9 @@ def test_forward_replan_and_execute(deploy_config):
     )
 
 
-def test_forward_replan_integration_decode(deploy_config):
-    """mock policy + 真实 decode_chunk（无 GPU）。"""
+def run_forward_replan_integration_decode(deploy_config) -> None:
     from deployv3.EncodeAndDecode.codec import VppEncodeDecode
     from deployv3.utils.bounds import load_bounds, normalize_bound
-    from deployv3.vppforward.runner import VppForward
 
     ctx = _make_replan_context()
     bounds = load_bounds(deploy_config.bounds_path)
@@ -141,3 +151,40 @@ def test_forward_replan_integration_decode(deploy_config):
         rtol=1e-5,
         atol=1e-6,
     )
+
+
+def test_forward_replan_call_order_and_anchor(deploy_config):
+    run_forward_replan_call_order_and_anchor(deploy_config)
+
+
+def test_forward_replan_and_execute(deploy_config):
+    run_forward_replan_and_execute(deploy_config)
+
+
+def test_forward_replan_integration_decode(deploy_config):
+    run_forward_replan_integration_decode(deploy_config)
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    clear_config_cache()
+    cfg = load_config(CONF_ROOT)
+    cases = [
+        ("forward_replan_call_order_and_anchor", run_forward_replan_call_order_and_anchor),
+        ("forward_replan_and_execute", run_forward_replan_and_execute),
+        ("forward_replan_integration_decode", run_forward_replan_integration_decode),
+    ]
+    for name, fn in cases:
+        logger.info("RUN %s", name)
+        try:
+            fn(cfg)
+        except Exception:
+            logger.exception("FAIL %s", name)
+            return 1
+        logger.info("PASS %s", name)
+    logger.info("OK: %d mock tests passed", len(cases))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
