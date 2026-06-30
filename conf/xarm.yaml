@@ -1,4 +1,4 @@
-robot_ip: "192.168.10.11"
+robot_ip: "192.168.1.198"
 # control_mode: servo（set_servo_cartesian 流式）| position（set_position 非阻塞点位）
 control_mode: position
 # servo 模式：SDK set_mode（闭环伺服一般为 1）
@@ -9,4 +9,4 @@ min_arm_z_m: 0.1
 # position 模式专用（set_position 非阻塞）
 position_radius: 20
 position_speed: 50
-position_mvacc: 500
+position_mvacc: 2000

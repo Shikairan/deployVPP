@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""复现 action/timeline.jsonl 中的 XHand 关节序列（execute_q12_rad）。"""
+"""复现 action/timeline.jsonl 中的 XHand 关节序列。
+
+约定：所有 12 维关节（弧度）必须先 ``prepare_transform_data`` 打成
+``transform_data`` 字典，再 ``send_transform_data`` 下发，不得直传 float 列表。
+"""
 
 from __future__ import annotations
 
@@ -74,20 +78,23 @@ def main(argv: list[str] | None = None) -> int:
         frames = frames[: max(0, args.max_steps)]
 
     logger.info(
-        "加载 %d 帧 from %s（payload.%s，单位 rad，经 XHandClient.execute_q12_rad 下发）",
+        "加载 %d 帧 from %s（payload.%s，单位 rad → transform_data → send）",
         len(frames),
         args.timeline,
         side,
     )
 
     if args.dry_run:
+        client = XHandClient(config=cfg)
         for i, (dt, frame) in enumerate(iter_replay_intervals(frames)):
+            transform_data = client.prepare_transform_data(frame.hand_q12_rad)
             logger.info(
-                "step=%d seq=%d dt=%.4fs q12_rad=%s",
+                "step=%d seq=%d dt=%.4fs transform_data[%s]=%s",
                 i,
                 frame.seq,
                 dt,
-                [round(x, 4) for x in frame.hand_q12_rad],
+                side,
+                [round(x, 4) for x in transform_data[side]],
             )
         return 0
 
@@ -101,15 +108,17 @@ def main(argv: list[str] | None = None) -> int:
             if not args.no_sleep and dt > 0:
                 time.sleep(dt / max(args.speed_scale, 1e-6))
 
-            client.execute_q12_rad(frame.hand_q12_rad)
+            transform_data = client.prepare_transform_data(frame.hand_q12_rad)
+            client.send_transform_data(transform_data)
             sent += 1
             if i == 0 or (i + 1) % 50 == 0 or i + 1 == len(frames):
                 logger.info(
-                    "step=%d/%d seq=%d q0_rad=%.4f",
+                    "step=%d/%d seq=%d transform_data[%s][0]=%.4f",
                     i + 1,
                     len(frames),
                     frame.seq,
-                    frame.hand_q12_rad[0],
+                    side,
+                    transform_data[side][0],
                 )
     finally:
         client.disconnect()

@@ -63,7 +63,8 @@ def test_build_transform_data_right_side():
     assert data["right"] == frame.hand_q12_rad
 
 
-def test_replay_uses_execute_q12_rad(deploy_config, monkeypatch):
+def test_replay_uses_transform_data_path(deploy_config, monkeypatch):
+    """与 replay_xhand_timeline 一致：rad → prepare_transform_data → send_transform_data。"""
     calls = []
 
     def fake_send(node, transform_data, control_paras=None):
@@ -77,17 +78,16 @@ def test_replay_uses_execute_q12_rad(deploy_config, monkeypatch):
     client._node = object()
 
     frame = load_timeline_frames(DEFAULT_TIMELINE, side="right")[0]
-    client.execute_q12_rad(frame.hand_q12_rad)
+    transform_data = client.prepare_transform_data(frame.hand_q12_rad)
+    client.send_transform_data(transform_data)
 
     assert len(calls) == 1
-    transform_data = calls[0][1]
-    assert transform_data["left"] is None
-    assert len(transform_data["right"]) == 12
-    if deploy_config.xhand.get("cmd_degrees", True):
-        for sent, raw in zip(transform_data["right"], frame.hand_q12_rad):
-            assert sent == pytest.approx(math.degrees(raw))
-    else:
-        assert transform_data["right"] == frame.hand_q12_rad
+    sent_td = calls[0][1]
+    assert sent_td["left"] is None
+    assert len(sent_td["right"]) == 12
+    # 默认 cmd_degrees=false：transform_data 保持弧度
+    for sent, raw in zip(sent_td["right"], frame.hand_q12_rad):
+        assert sent == pytest.approx(raw)
 
 
 @pytest.fixture

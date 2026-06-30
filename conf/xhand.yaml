@@ -1,13 +1,37 @@
 # --- deployv3 客户端参数（connect_xhand 前会剥离，不传给 readandact）---
 hand_id: hand_a
 side: right
-state_degrees: true
-cmd_degrees: true
+state_degrees: true   # 读回：硬件为度，client 内转弧度
+cmd_degrees: false    # 下发：transform_data 与 ZMQ action.right 一致，用弧度
 
 # --- XHand RS485 / 授权（直控，无 Quest / Vision Pro / Meta 采集）---
 metadata:
   version: "v3"
   created: "2025-05-08"
+
+# xhand_tele_ops 必填占位（直控不连 Vision Pro / Quest）
+teleops_type: "vision_pro"
+
+vision_pro:
+  rate_hz: 50
+  log_enabled: false
+  hand_name: "xhand"
+  scaling_factor: 1.2
+  connect_vision_pro: false
+  avp_ip: "192.168.1.194"
+
+meta_quest:
+  rate: 100
+  publisher: "dummy"
+  camera_type: "dummy"
+  fps: 30
+  width: 1280
+  height: 720
+  see_through: false
+  start_web: false
+  zmq_address: "tcp://*:49510"
+  zmq_client_address: "tcp://127.0.0.1:49510"
+  port: 8010
 
 hands_count:
   # hand_a / hand_b 各需授权字段（readandact 格式）；共用 conf/auth_info.json、conf/key.dat

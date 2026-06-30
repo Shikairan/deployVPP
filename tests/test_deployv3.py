@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import tempfile
 from pathlib import Path
 
@@ -164,11 +165,34 @@ def test_no_hardcoded_home_in_modules():
     assert offenders == [], f"硬编码路径: {offenders}"
 
 
-def test_xhand_yaml_has_no_teleops_sections():
-    text = (CONF_ROOT / "xhand.yaml").read_text(encoding="utf-8")
-    assert "teleops_type" not in text
-    assert "vision_pro:" not in text
-    assert "meta_quest:" not in text
+def test_xhand_yaml_has_teleops_compat_for_sdk():
+    """xhand_tele_ops 需要 vision_pro.scaling_factor 等字段（见 conf/xhand.yaml）。"""
+    import yaml
+
+    data = yaml.safe_load((CONF_ROOT / "xhand.yaml").read_text(encoding="utf-8"))
+    assert data.get("teleops_type") == "vision_pro"
+    assert data["vision_pro"]["scaling_factor"] == 1.2
+    assert data["vision_pro"]["connect_vision_pro"] is False
+
+
+def test_prepare_transform_data_wraps_rad_to_dict(deploy_config):
+    from deployv3.xhand.client import XHandClient
+
+    client = XHandClient(config=deploy_config)
+    q = [0.1] * 12
+    td = client.prepare_transform_data(q)
+    assert td["left"] is None
+    assert len(td["right"]) == 12
+    assert td["right"][0] == pytest.approx(0.1)
+
+
+def test_prepare_transform_data_cmd_degrees_converts(deploy_config):
+    deploy_config.xhand["cmd_degrees"] = True
+    from deployv3.xhand.client import XHandClient
+
+    client = XHandClient(config=deploy_config)
+    td = client.prepare_transform_data([0.1] * 12)
+    assert td["right"][0] == pytest.approx(math.degrees(0.1))
 
 
 def test_materialize_xhand_injects_sdk_compat():
