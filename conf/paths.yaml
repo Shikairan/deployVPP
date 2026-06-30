@@ -1,18 +1,7 @@
-# 部署时需按真机环境修改绝对路径
-
-annotation:
-  traindata_json: /home/data/vpp/annotation_all/xhand_tasknew20260625_interval2/traindata.json
+# 外部依赖根目录（部署时按环境修改）
 
 external_libs:
   xarm_sdk_root: /home/data/vpp/deploy/deployv2/bundle/vendor/xarm-hand-3.26/xArm-Python-SDK-master
   xhand_readandact_root: /home/data/vpp/deploy/deployv2/bundle/vendor/xarm-hand-3.26/readandact
   traindata2json_root: /home/data/vpp/deploy/deployv2/bundle
-  policy_models_root: /home/data/vpp/deploy/deployv2/bundle
-
-models:
-  checkpoint: /home/data/vpp/deploy/deployv2/bundle/checkpoints/0237348_0.057476.pt
-  hydra_config_dir: /home/data/vpp/deploy/deployv2/bundle/conf
-  hydra_config_name: VPP_xhand_train
-  vae_path: /home/data/vpp/model_huggingface/svd-checkpoint-26000
-  clip_path: /home/data/vpp/model_huggingface/clip-32
-  xhand_deploy_yaml: /home/data/vpp/deploy/deployv2/bundle/conf/xhand_deploy.yaml
+  policy_models_root: /home/data/vpp

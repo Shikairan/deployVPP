@@ -1,2 +1,6 @@
 device: cuda:0
 config_name: VPP_xhand_train
+checkpoint: /home/data/vpp/deploy/deployv2/bundle/checkpoints/0237348_0.057476.pt
+hydra_config_dir: /home/data/vpp/conf
+vae_path: /home/data/vpp/model_huggingface/svd-checkpoint-26000
+clip_path: /home/data/vpp/model_huggingface/clip-32

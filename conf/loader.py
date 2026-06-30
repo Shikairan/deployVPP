@@ -71,31 +71,23 @@ class DeployV3Config:
 
     @property
     def checkpoint_path(self) -> Path:
-        return Path(self.paths["models"]["checkpoint"]).resolve()
+        return Path(self.vppmodel["checkpoint"]).resolve()
 
     @property
     def hydra_config_dir(self) -> Path:
-        return Path(self.paths["models"]["hydra_config_dir"]).resolve()
+        return Path(self.vppmodel["hydra_config_dir"]).resolve()
 
     @property
     def hydra_config_name(self) -> str:
-        return str(
-            self.vppmodel.get("config_name")
-            or self.paths["models"].get("hydra_config_name")
-            or "VPP_xhand_train"
-        )
+        return str(self.vppmodel.get("config_name", "VPP_xhand_train"))
 
     @property
     def vae_path(self) -> str:
-        return str(self.paths["models"]["vae_path"])
+        return str(self.vppmodel["vae_path"])
 
     @property
     def clip_path(self) -> str:
-        return str(self.paths["models"]["clip_path"])
-
-    @property
-    def xhand_config_yaml(self) -> Path:
-        return Path(self.paths["models"]["xhand_deploy_yaml"]).resolve()
+        return str(self.vppmodel["clip_path"])
 
     def ensure_bounds_file(self) -> Path:
         bp = self.bounds_path
@@ -131,21 +123,11 @@ def _merge_module_config(
 ) -> dict[str, Any]:
     out = dict(module)
     ext = paths.get("external_libs", {})
-    models = paths.get("models", {})
     if name == "xarm":
         out.setdefault("sdk_root", ext.get("xarm_sdk_root"))
         out.setdefault("robot_ip", out.get("robot_ip", "192.168.10.11"))
     elif name == "xhand":
         out.setdefault("readandact_root", ext.get("xhand_readandact_root"))
-        out.setdefault("config_yaml", models.get("xhand_deploy_yaml"))
-    elif name == "vppmodel":
-        out.setdefault("checkpoint", models.get("checkpoint"))
-        out.setdefault("hydra_config_dir", models.get("hydra_config_dir"))
-        out.setdefault("config_name", out.get("config_name") or models.get("hydra_config_name"))
-        out.setdefault("vae_path", models.get("vae_path"))
-        out.setdefault("clip_path", models.get("clip_path"))
-    elif name == "utils":
-        out.setdefault("vae_path", models.get("vae_path"))
     return out
 
 
@@ -157,8 +139,8 @@ def load_config(conf_root: str | Path | None = None) -> DeployV3Config:
     xarm = _merge_module_config(_load_yaml(root / "xarm.yaml"), paths, name="xarm")
     xhand = _merge_module_config(_load_yaml(root / "xhand.yaml"), paths, name="xhand")
     realsense = _load_yaml(root / "realsense.yaml")
-    vppmodel = _merge_module_config(_load_yaml(root / "vppmodel.yaml"), paths, name="vppmodel")
-    utils = _merge_module_config(_load_yaml(root / "utils.yaml"), paths, name="utils")
+    vppmodel = _load_yaml(root / "vppmodel.yaml")
+    utils = _load_yaml(root / "utils.yaml")
 
     cfg = DeployV3Config(
         conf_root=root,

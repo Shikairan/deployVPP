@@ -2,3 +2,4 @@ hand_id: hand_a
 side: right
 state_degrees: true
 cmd_degrees: true
+config_yaml: /home/data/vpp/deploy/deployv2/bundle/conf/xhand_deploy.yaml

@@ -30,8 +30,9 @@ client = XArmClient(config=cfg)
 
 | 文件 | 说明 |
 |------|------|
-| `paths.yaml` | 外部库与模型**绝对路径** |
-| `normalization_bounds.json` | state/action 归一化（同步自 annotation traindata.json） |
+| `paths.yaml` | 外部库根目录（SDK、policy_models、traindata2json） |
+| `vppmodel.yaml` | 策略 checkpoint、Hydra 配置、VAE/CLIP 路径 |
+| `normalization_bounds.json` | state/action 归一化（`sync_bounds.sh` 从 traindata.json 同步） |
 | `xarm.yaml` / `xhand.yaml` / `realsense.yaml` / `vppmodel.yaml` / `utils.yaml` | 各模块参数 |
 
 同步 bounds：
