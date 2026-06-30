@@ -1,0 +1,8 @@
+manifest: align_manifest.jsonl
+episode_dir: video_dataset_instance/xhand/ep_20260602_103614
+arm7d_state: arm7d_state.jsonl
+arm7d_action: arm7d_action.jsonl
+output: proprio.json
+hand_state_channel: hand_qpos
+hand_action_channel: action
+hand_key: right

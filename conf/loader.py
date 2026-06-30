@@ -49,45 +49,47 @@ class DeployV3Config:
         return (self.conf_root / p).resolve()
 
     @property
+    def deployv3_root(self) -> Path:
+        return self.conf_root.parent
+
+    def resolve_deployv3(self, rel_or_abs: str | Path) -> Path:
+        """相对 deployv3/ 根目录解析路径。"""
+        p = Path(rel_or_abs)
+        if p.is_absolute():
+            return p.resolve()
+        return (self.deployv3_root / p).resolve()
+
+    @property
     def bounds_path(self) -> Path:
         rel = self.utils.get("bounds_file", "normalization_bounds.json")
         return self.resolve(rel)
 
     @property
     def xarm_sdk_root(self) -> Path:
-        return Path(self.paths["external_libs"]["xarm_sdk_root"]).resolve()
+        return self.resolve_deployv3(self.paths["external_libs"]["xarm_sdk_root"])
 
     @property
     def xhand_readandact_root(self) -> Path:
-        return Path(self.paths["external_libs"]["xhand_readandact_root"]).resolve()
-
-    @property
-    def traindata2json_root(self) -> Path:
-        return Path(self.paths["external_libs"]["traindata2json_root"]).resolve()
-
-    @property
-    def policy_models_root(self) -> Path:
-        return Path(self.paths["external_libs"]["policy_models_root"]).resolve()
+        return self.resolve_deployv3(self.paths["external_libs"]["xhand_readandact_root"])
 
     @property
     def checkpoint_path(self) -> Path:
-        return Path(self.vppmodel["checkpoint"]).resolve()
-
-    @property
-    def hydra_config_dir(self) -> Path:
-        return Path(self.vppmodel["hydra_config_dir"]).resolve()
-
-    @property
-    def hydra_config_name(self) -> str:
-        return str(self.vppmodel.get("config_name", "VPP_xhand_train"))
+        ckpt = self.vppmodel["checkpoint"]
+        return self.resolve_deployv3(ckpt) if not Path(ckpt).is_absolute() else Path(ckpt).resolve()
 
     @property
     def vae_path(self) -> str:
-        return str(self.vppmodel["vae_path"])
+        raw = self.vppmodel["vae_path"]
+        if Path(raw).is_absolute():
+            return str(Path(raw).resolve())
+        return str(self.resolve_deployv3(raw))
 
     @property
     def clip_path(self) -> str:
-        return str(self.vppmodel["clip_path"])
+        raw = self.vppmodel["clip_path"]
+        if Path(raw).is_absolute():
+            return str(Path(raw).resolve())
+        return str(self.resolve_deployv3(raw))
 
     def ensure_bounds_file(self) -> Path:
         bp = self.bounds_path
@@ -106,8 +108,6 @@ class DeployV3Config:
 
         for root in (
             self.xarm_sdk_root,
-            self.traindata2json_root,
-            self.policy_models_root,
             self.xhand_readandact_root,
         ):
             s = str(root)
@@ -120,6 +120,7 @@ def _merge_module_config(
     paths: dict[str, Any],
     *,
     name: str,
+    conf_root: Path | None = None,
 ) -> dict[str, Any]:
     out = dict(module)
     ext = paths.get("external_libs", {})

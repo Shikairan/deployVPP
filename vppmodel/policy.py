@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Optional, Tuple
 
 import numpy as np
 import torch
+
+from deployv3.vppmodel.loader import load_vpp_policy
 
 if TYPE_CHECKING:
     from deployv3.conf.loader import DeployV3Config
@@ -22,31 +23,7 @@ class VppPolicy:
         config.ensure_sys_paths()
         vm = config.vppmodel
         self.device = str(vm.get("device", "cuda:0"))
-        self.config_name = config.hydra_config_name
-        ckpt_path = Path(vm["checkpoint"])
-        if not ckpt_path.is_file():
-            raise FileNotFoundError(f"checkpoint not found: {ckpt_path}")
-
-        import hydra
-        from hydra import compose, initialize_config_dir
-
-        config_dir = Path(vm["hydra_config_dir"]).resolve()
-        with initialize_config_dir(config_dir=str(config_dir)):
-            hydra_cfg = compose(config_name=self.config_name)
-
-        hydra_cfg.model.text_encoder_path = str(vm["clip_path"])
-        hydra_cfg.model.pretrained_model_path = str(vm["vae_path"])
-        hydra_cfg.model.device = self.device
-
-        payload = torch.load(ckpt_path, map_location="cpu", weights_only=False)
-        state_dict = payload["model"] if isinstance(payload, dict) and "model" in payload else payload
-
-        self.model = hydra.utils.instantiate(hydra_cfg.model)
-        self.model.load_state_dict(state_dict)
-        self.model = self.model.to(self.device)
-        self.model.eval()
-        self.act_window = int(hydra_cfg.act_seq_len)
-        self.model.multistep = self.act_window
+        self.model, self.act_window = load_vpp_policy(config)
 
     def reset_rollout(self) -> None:
         self.model.rollout_step_counter = 0

@@ -1,0 +1,12 @@
+# 路径均相对 vpp 仓库根目录（见 traindata2json/_paths.py）
+manifest: align_manifest.jsonl
+episode_dir: deploy/deployv2/bundle/smoke_data/ep_20260602_103614
+out_dir: xhandtraindata/latent_videos/train/0
+vae_path: model_huggingface/svd-checkpoint-26000
+vae_subfolder: vae
+device: cuda
+batch_size: 64
+output_size: 256
+d435_crop: [0, 720, 0, 720]
+d405_pad_top_bottom: 280
+use_sample: true

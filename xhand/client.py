@@ -44,7 +44,7 @@ class XHandClient:
         self.state_degrees = bool(hc.get("state_degrees", True))
         self.cmd_degrees = bool(hc.get("cmd_degrees", True))
         self._readandact_root = config.xhand_readandact_root
-        self._config_yaml = Path(hc["config_yaml"])
+        self._config_yaml = config.conf_root / "xhand.yaml"
         self._node: Any = None
         self._materialized_yaml: Optional[str] = None
 

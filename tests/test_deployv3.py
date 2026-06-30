@@ -151,7 +151,7 @@ def test_xarm_execute_pose6_position_mode(deploy_config, monkeypatch):
 
 def test_no_hardcoded_home_in_modules():
     root = Path(__file__).resolve().parents[1]
-    skip = {root / "conf", root / "tests"}
+    skip = {root / "conf", root / "tests", root / "utils" / "traindata2json", root / "vppmodel" / "policy_models"}
     offenders = []
     for py in root.rglob("*.py"):
         if any(str(py).startswith(str(s)) for s in skip):
@@ -162,3 +162,23 @@ def test_no_hardcoded_home_in_modules():
         if "/home/data/" in text:
             offenders.append(str(py.relative_to(root)))
     assert offenders == [], f"硬编码路径: {offenders}"
+
+
+def test_xhand_yaml_has_no_teleops_sections():
+    text = (CONF_ROOT / "xhand.yaml").read_text(encoding="utf-8")
+    assert "teleops_type" not in text
+    assert "vision_pro:" not in text
+    assert "meta_quest:" not in text
+
+
+def test_materialize_xhand_injects_sdk_compat():
+    import yaml
+
+    from deployv3.xhand.config_util import materialize_xhand_config
+
+    tmp = materialize_xhand_config(CONF_ROOT / "xhand.yaml")
+    data = yaml.safe_load(Path(tmp).read_text(encoding="utf-8"))
+    assert "hand_id" not in data
+    assert data.get("teleops_type")
+    assert data["vision_pro"]["connect_vision_pro"] is False
+    assert data["meta_quest"]["start_web"] is False

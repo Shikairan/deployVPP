@@ -1,6 +1,28 @@
 device: cuda:0
-config_name: VPP_xhand_train
-checkpoint: /home/data/vpp/deploy/deployv2/bundle/checkpoints/0237348_0.057476.pt
-hydra_config_dir: /home/data/vpp/conf
-vae_path: /home/data/vpp/model_huggingface/svd-checkpoint-26000
-clip_path: /home/data/vpp/model_huggingface/clip-32
+checkpoint: models/checkpoint.pt
+vae_path: models/svd-checkpoint-26000
+clip_path: models/clip-32
+act_seq_len: 8
+obs_seq_len: 1
+use_lr_scheduler: false
+model:
+  latent_dim: 384
+  sampler_type: ddim
+  num_sampling_steps: 10
+  sigma_data: 0.5
+  sigma_min: 0.001
+  sigma_max: 80
+  noise_scheduler: exponential
+  sigma_sample_density_type: loglogistic
+  Former_depth: 6
+  Former_heads: 8
+  Former_dim_head: 64
+  Former_num_time_embeds: 16
+  num_latents: 224
+  use_3d_Former: true
+  timestep: 20
+  extract_layer_idx: 1
+  use_text_not_embedding: true
+  action_dim: 18
+  proprio_dim: 19
+  seed: 242

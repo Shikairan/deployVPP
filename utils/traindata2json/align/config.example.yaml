@@ -1,0 +1,9 @@
+episode_dir: video_dataset_instance/xhand/ep_20260602_103614
+output: align_manifest.jsonl
+meta_output: align_meta.json
+master_channel: d435_rgb
+slave_channels:
+  - d405_rgb
+  - arm_right
+  - hand_qpos
+  - action

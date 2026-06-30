@@ -15,7 +15,8 @@ def main() -> int:
     args = p.parse_args()
     cfg = load_config(args.conf_root) if args.conf_root else load_config()
     print("checkpoint:", cfg.checkpoint_path)
-    print("hydra:", cfg.hydra_config_dir, cfg.hydra_config_name)
+    print("vae:", cfg.vae_path)
+    print("clip:", cfg.clip_path)
     if not args.load_model:
         print("dry probe ok (pass --load-model to instantiate VppPolicy)")
         return 0

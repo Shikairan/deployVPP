@@ -1,0 +1,13 @@
+# 路径均相对 vpp 仓库根目录（见 traindata2json/_paths.py）
+scan_roots:
+  - ../rsxarm/task1
+  - ../rsxarm/task2
+dataset_root: xhandtraindata
+work_root: /tmp/traindata2json
+vae_path: model_huggingface/svd-checkpoint-26000
+val_modulo: 50
+val_remainder: 4
+clear_output_dir: true
+vae_device: cuda
+vae_batch_size: 64
+vae_use_mode: true

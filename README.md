@@ -4,13 +4,16 @@
 
 ```
 deployv3/
-├── conf/          # 统一配置中心（路径、bounds、硬件、模型）
+├── conf/          # 配置（paths.yaml、vppmodel.yaml、xhand.yaml 等）
+├── models/        # checkpoint、VAE、CLIP 权重
 ├── xarm/          # XArmClient
 ├── xhand/         # XHandClient
 ├── realsense/     # RealSenseDualCamera
-├── vppmodel/      # VppPolicy
-└── utils/         # VppInputBuilder + VppActionDecoder
+├── vppmodel/      # VppPolicy（直接加载 VPP_Policy，无 Hydra）
+└── utils/         # VppInputBuilder + VppActionDecoder + traindata2json
 ```
+
+**xarm-hand-3.26**（xArm SDK、readandact）不打包进 deployv3，在 `conf/paths.yaml` 中配置本机安装路径。XHand 授权文件 `auth_info.json` / `key.dat` 放在 `conf/`（与 `xhand.yaml` 同级）。策略网络代码已内置于 `vppmodel/policy_models/`。
 
 ## 配置加载
 
@@ -30,16 +33,11 @@ client = XArmClient(config=cfg)
 
 | 文件 | 说明 |
 |------|------|
-| `paths.yaml` | 外部库根目录（SDK、policy_models、traindata2json） |
-| `vppmodel.yaml` | 策略 checkpoint、Hydra 配置、VAE/CLIP 路径 |
-| `normalization_bounds.json` | state/action 归一化（`sync_bounds.sh` 从 traindata.json 同步） |
-| `xarm.yaml` / `xhand.yaml` / `realsense.yaml` / `vppmodel.yaml` / `utils.yaml` | 各模块参数 |
-
-同步 bounds：
-
-```bash
-bash deploy/deployv3/conf/sync_bounds.sh
-```
+| `paths.yaml` | 外部库路径：`xarm_sdk_root` / `xhand_readandact_root` 指向本机 xarm-hand 安装目录 |
+| `utils/traindata2json/` | VAE 编码等数据工具（已内置于 deployv3） |
+| `vppmodel.yaml` | 策略 checkpoint、VAE/CLIP 路径、模型超参 |
+| `normalization_bounds.json` | state/action 归一化上下界（`utils.yaml` → `bounds_file`） |
+| `xarm.yaml` / `xhand.yaml` / `realsense.yaml` / `utils.yaml` | 各模块参数（`xhand.yaml` 含 RS485/授权与客户端 side/角度单位） |
 
 ## action_v2 语义
 

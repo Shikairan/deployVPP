@@ -1,7 +1,6 @@
-# 外部依赖根目录（部署时按环境修改）
+# 外部依赖路径（支持绝对路径，或相对 deployv3/ 根目录）
+# xarm-hand-3.26 单独安装在真机上，仅在此引用，勿放入 deployv3/vendor/
 
 external_libs:
-  xarm_sdk_root: /home/data/vpp/deploy/deployv2/bundle/vendor/xarm-hand-3.26/xArm-Python-SDK-master
-  xhand_readandact_root: /home/data/vpp/deploy/deployv2/bundle/vendor/xarm-hand-3.26/readandact
-  traindata2json_root: /home/data/vpp/deploy/deployv2/bundle
-  policy_models_root: /home/data/vpp
+  xarm_sdk_root: ../../deployv2/bundle/vendor/xarm-hand-3.26/xArm-Python-SDK-master
+  xhand_readandact_root: ../../deployv2/bundle/vendor/xarm-hand-3.26/readandact

@@ -1,0 +1,7 @@
+manifest: align_manifest.jsonl
+episode_dir: video_dataset_instance/xhand/ep_20260602_103614
+out_state: arm7d_state.jsonl
+out_action: arm7d_action.jsonl
+mm_to_m: true
+euler_order: xyz
+enforce_positive_w: true

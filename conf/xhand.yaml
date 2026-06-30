@@ -1,5 +1,29 @@
+# --- deployv3 客户端参数（connect_xhand 前会剥离，不传给 readandact）---
 hand_id: hand_a
 side: right
 state_degrees: true
 cmd_degrees: true
-config_yaml: /home/data/vpp/deploy/deployv2/bundle/conf/xhand_deploy.yaml
+
+# --- XHand RS485 / 授权（直控，无 Quest / Vision Pro / Meta 采集）---
+metadata:
+  version: "v3"
+  created: "2025-05-08"
+
+hands_count:
+  # hand_a / hand_b 各需授权字段（readandact 格式）；共用 conf/auth_info.json、conf/key.dat
+  use_hand_a: true
+  hand_a:
+    hand_id: 0
+    use_rs485: true
+    rs485_serial_port: "/dev/ttyUSB0"
+    rs485_baud_rate: 3000000
+    auth_info_file_path: "auth_info.json"
+    key_file_path: "key.dat"
+  use_hand_b: false
+  hand_b:
+    hand_id: 0
+    use_rs485: true
+    rs485_serial_port: "/dev/ttyUSB1"
+    rs485_baud_rate: 3000000
+    auth_info_file_path: "auth_info.json"
+    key_file_path: "key.dat"
